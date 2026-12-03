@@ -3,6 +3,7 @@
   const PIN_KEY = 'sanchara_pin_v1';
   const SESSION_KEY = 'sanchara_logged_in_v1';
   const ALLOWED_USERS = new Set(['sanchara', 'owner', 'admin', 'shreyash', 'atharva']);
+  const OWNER_WHATSAPP_NUMBERS = ['918767204443', '918237344369'];
 
   const MOOD_LABELS = {
     peaceful: 'Peaceful',
@@ -166,6 +167,26 @@
     return node;
   }
 
+  function getOwnerWhatsAppNumber(index = 0) {
+    return OWNER_WHATSAPP_NUMBERS[Math.abs(index) % OWNER_WHATSAPP_NUMBERS.length];
+  }
+
+  function buildTripWhatsAppUrl(tripName, extraDetail = '', index = 0) {
+    const number = getOwnerWhatsAppNumber(index);
+    const details = extraDetail ? ` (${extraDetail})` : '';
+    const message = `Hi, I want information and to register for the ${tripName}${details} trip.`;
+    return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+  }
+
+  function createWhatsAppLink(className, text, tripName, extraDetail = '', index = 0) {
+    const link = el('a', className, text);
+    link.href = buildTripWhatsAppUrl(tripName, extraDetail, index);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', `${tripName} — enquire or register on WhatsApp`);
+    return link;
+  }
+
   function renderSeasons() {
     const seasonConfigs = [
       { season: 'Winter', indiaId: 'season-winter-india', intlId: 'season-winter-intl' },
@@ -182,8 +203,20 @@
       const indiaTrips = matching.filter((t) => t.region !== 'International');
       const intlTrips = matching.filter((t) => t.region === 'International');
 
-      indiaBox.replaceChildren(...indiaTrips.map((t) => el('span', '', t.name)));
-      intlBox.textContent = intlTrips.length ? intlTrips.map((t) => t.name).join(' · ') : 'Custom packages on request';
+      indiaBox.replaceChildren(
+        ...indiaTrips.map((t, idx) => createWhatsAppLink('dest-link', t.name, t.name, '', idx))
+      );
+
+      if (intlTrips.length) {
+        const intlNodes = [];
+        intlTrips.forEach((t, idx) => {
+          if (idx > 0) intlNodes.push(document.createTextNode(' · '));
+          intlNodes.push(createWhatsAppLink('intl-link', t.name, t.name, '', idx));
+        });
+        intlBox.replaceChildren(...intlNodes);
+      } else {
+        intlBox.textContent = 'Custom packages on request';
+      }
     });
   }
 
@@ -205,13 +238,14 @@
         return;
       }
 
-      const cards = items.map((trip) => {
-        const card = el('article', 'card');
+      const cards = items.map((trip, idx) => {
+        const card = createWhatsAppLink('card card-link', undefined, trip.name, '', idx);
         const seasonText = (trip.seasons || []).join(' & ');
         const tag = el('span', 'card-tag', `${seasonText} · ${trip.region}`);
         const title = el('h3', '', trip.name);
         const desc = el('p', '', trip.desc);
-        card.append(tag, title, desc);
+        const cta = el('span', 'card-cta', 'Register on WhatsApp →');
+        card.append(tag, title, desc, cta);
         return card;
       });
       container.replaceChildren(...cards);
@@ -228,9 +262,10 @@
       return;
     }
 
-    const tickets = withGroups.map((t) => {
+    const tickets = withGroups.map((t, idx) => {
       const details = el('details', 'ticket');
       const summary = el('summary');
+      const groupDetail = `${t.group.dateLabel}, ${t.group.nights} ${t.group.nights === 1 ? 'night' : 'nights'}`;
 
       const dateSpan = el('span', 'date', `${t.group.dateLabel} `);
       dateSpan.append(el('small', '', `${t.group.nights} ${t.group.nights === 1 ? 'night' : 'nights'}`));
@@ -238,11 +273,20 @@
       const nameWrap = el('span');
       nameWrap.append(el('b', '', t.name));
 
+      const metaWrap = el('span', 'ticket-meta');
       const seatsSpan = el('span', 'seats', `${t.group.seats} ${t.group.seats === 1 ? 'seat' : 'seats'} left`);
-      summary.append(dateSpan, nameWrap, seatsSpan);
+      const quickBook = createWhatsAppLink('ticket-wa-link', 'Register on WhatsApp →', t.name, groupDetail, idx);
+      quickBook.addEventListener('click', (e) => e.stopPropagation());
+      metaWrap.append(seatsSpan, quickBook);
 
-      const more = el('p', 'more', t.group.groupDesc || t.desc);
-      details.append(summary, more);
+      summary.append(dateSpan, nameWrap, metaWrap);
+
+      const moreWrap = el('div', 'more');
+      const moreText = el('p', 'more-text', t.group.groupDesc || t.desc);
+      const bookBtn = createWhatsAppLink('btn btn-sm ticket-book-btn', `Register for ${t.name} on WhatsApp`, t.name, groupDetail, idx);
+      moreWrap.append(moreText, bookBtn);
+
+      details.append(summary, moreWrap);
       return details;
     });
 
