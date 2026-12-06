@@ -3,7 +3,7 @@
   const PIN_KEY = 'sanchara_pin_v1';
   const SESSION_KEY = 'sanchara_logged_in_v1';
   const ALLOWED_USERS = new Set(['sanchara', 'owner', 'admin', 'shreyash', 'atharva']);
-  const OWNER_WHATSAPP_NUMBERS = ['918767204443', '918237344369'];
+  const OWNER_WHATSAPP_NUMBERS = ['919185204443'];
 
   const MOOD_LABELS = {
     peaceful: 'Peaceful',
